@@ -1,0 +1,274 @@
+Lógica difusa, aprendizaje neurodifuso y
+mapas autoorganizados difusos
+Investigación documental y experimentación computacional
+
+Asignatura: Temas selectos de inteligencia artificial
+Diciembre de 2026
+
+
+Resumen
+La presente investigación estudia tres enfoques de inteligencia computacional que incorporan grados de
+pertenencia para representar conceptos imprecisos, aprender relaciones no lineales y explorar estructuras
+multivariadas. Se desarrolla el formalismo de conjuntos difusos, la inferencia Mamdani, la arquitectura
+ANFIS y una variante de mapas autoorganizados difusos (FSOM). Se complementa la revisión con tres
+experimentos reproducibles en Python: control de ventilación, regresión no lineal y exploración del
+conjunto Iris. Los resultados ilustran el potencial y las restricciones de cada enfoque, sin atribuir validez
+externa a los experimentos didácticos.
+
+Palabras clave: conjuntos difusos, Mamdani, Sugeno, ANFIS, FSOM, aprendizaje automático.
+
+
+Objetivo y metodología
+Analizar las bases matemáticas y algorítmicas de los tres métodos, implementar sus componentes
+esenciales y contrastar sus salidas con criterios adecuados a cada tarea. Se adopta una revisión narrativa de
+trabajos fundacionales [1–7] y un diseño experimental reproducible con semilla 42. El repositorio indicado
+por el solicitante es https://github.com/UlisesACC/Temas-selecctos-IA; no fue posible consultar su
+contenido, por lo que se utiliza como referencia contextual y no como fuente comprobada de código o
+teoría.
+
+
+
+
+                                                                                    Temas selectos de IA | 1
+
+1. Lógica difusa
+
+1.1 Conjuntos y funciones de pertenencia
+La teoría de Zadeh [1] generaliza la representación binaria de los conjuntos. Si X es un universo de discurso,
+un conjunto difuso A queda determinado por una aplicación μA: X → [0,1]. El valor asignado a cada
+elemento expresa su compatibilidad con el concepto representado. A diferencia de una probabilidad, no
+describe necesariamente incertidumbre sobre la ocurrencia de un evento. Un conjunto clásico constituye el
+caso particular en que los grados son exclusivamente cero o uno.
+
+                                       A = {(x, μA(x)) : x ∈ X}
+El soporte contiene los elementos con grado positivo; el núcleo, aquellos con grado uno. Los cortes α
+agrupan elementos cuyo grado es al menos α. La función triangular presenta transiciones lineales; la
+trapezoidal introduce una meseta de pertenencia máxima; la gaussiana ofrece una transición suave
+diferenciable. Los parámetros se determinan por conocimiento experto o por aprendizaje.
+
+                     μtri(x) = max(0, min((x−a)/(b−a), (c−x)/(c−b)))
+                              μG(x) = exp(−(x−c)²/(2σ²)), σ > 0
+
+
+
+
+                      Figura 1. Funciones de pertenencia implementadas en el notebook 01.
+
+1.2 Operaciones difusas
+La intersección, unión y complemento estándar se calculan punto a punto mediante mínimo, máximo y
+resta respecto a uno. Para grados 0.4 y 0.7, la intersección es 0.4 y la unión 0.7. La t-norma producto
+produce 0.28 y la suma probabilística produce 0.82. La elección de operadores altera la respuesta del
+sistema.
+
+
+
+
+                                                                                     Temas selectos de IA | 2
+
+1.3 Fusificación y desfusificación
+Un sistema de inferencia convierte entradas numéricas en grados lingüísticos, evalúa reglas SI–ENTONCES,
+combina los consecuentes activados y transforma la salida en una magnitud operativa. En Mamdani [2], los
+consecuentes son conjuntos difusos; una implementación habitual usa mínimo para conjunción e
+implicación y máximo para agregación. En Sugeno [3], los consecuentes son funciones numéricas de las
+entradas y se combinan mediante pesos normalizados.
+
+                                      wr = min(μA(x), μB(y))
+                              μsalida(z) = maxᵣ min(wr, μCr(z))
+                           z* = ∫ z μsalida(z) dz / ∫ μsalida(z) dz
+El centroide requiere una masa positiva. Otros métodos incluyen la bisectriz del área y la media de los
+máximos; pueden producir diferentes decisiones aun con la misma salida agregada. Es necesario garantizar
+cobertura del universo y reglas consistentes.
+
+1.4 Aplicación: control de ventilación
+Se consideran temperatura de 0 a 40 °C, humedad de 0 a 100 % y potencia de ventilación de 0 a 100 %.
+Cada variable se divide en tres etiquetas. La base consta de nueve combinaciones: una temperatura alta o
+humedad alta activa potencia alta; las temperaturas bajas con humedad baja o media activan potencia
+baja; el resto activa potencia media. La salida se calcula por integración numérica del centroide.
+
+
+
+
+                Figura 2. Agregación de consecuentes y centroide para 28 °C y 65 % de humedad.
+
+La potencia obtenida es 53.77 %. En la malla evaluada la salida abarca aproximadamente 16.67–83.33 %, lo
+que se explica por la geometría de los consecuentes extremos. No se ha probado la estabilidad del
+controlador en un proceso físico.
+
+
+
+
+                                                                                     Temas selectos de IA | 3
+
+2. Aprendizaje y ANFIS
+
+2.1 Fundamentos del aprendizaje neurodifuso
+La integración neurodifusa permite ajustar las reglas y sus parámetros utilizando observaciones. El sistema
+ANFIS, introducido por Jang [4], organiza el razonamiento Sugeno como una red de nodos adaptativos. El
+aprendizaje supervisado utiliza pares entrada–salida para minimizar una pérdida, habitualmente el error
+cuadrático medio. Los parámetros de premisa controlan posición y anchura de las funciones de
+pertenencia; los de consecuente determinan los modelos locales.
+
+2.2 Arquitectura y funcionamiento
+Para dos entradas y dos conjuntos por entrada se construyen cuatro reglas cartesianas. Cada regla r tiene
+un consecuente afín fr = pr x₁ + qr x₂ + br. Las cinco capas realizan las siguientes transformaciones:
+
+Capa 1. Evaluación de pertenencias gaussianas de cada entrada.
+
+Capa 2. Producto de los grados correspondientes a cada regla: wr.
+
+Capa 3. Normalización: w̄ r = wr / Σs ws.
+
+Capa 4. Evaluación del consecuente ponderado: w̄ r fr.
+
+Capa 5. Suma de las contribuciones para obtener la predicción.
+
+                                   ŷ = Σᵣ w̄r (pr x₁ + qr x₂ + br)
+Al fijar las premisas, la salida es lineal respecto de los coeficientes de consecuente. Se construye una matriz
+de diseño con bloques w̄ r[x₁, x₂, 1] y se obtiene β mediante mínimos cuadrados. Con β fijo se actualizan
+centros y anchuras mediante optimización no lineal. La implementación emplea L-BFGS-B con límites y
+parametrización logarítmica de las anchuras, una variante didáctica del aprendizaje híbrido de ANFIS. Se
+conserva la época con menor pérdida de validación.
+
+El entrenamiento alternado no garantiza un óptimo global. Además, la partición cartesiana puede crear Kᵈ
+reglas para d variables con K conjuntos cada una. La interpretabilidad depende de que las funciones
+aprendidas conserven una semántica identificable; un buen error predictivo no lo garantiza.
+
+
+
+
+                                                                                     Temas selectos de IA | 4
+
+2.3 Aplicación: regresión no lineal
+Se generan 600 observaciones independientes en [−1,1]² con ruido gaussiano de desviación estándar 0.04.
+La relación objetivo incorpora una componente sinusoidal, una cuadrática y una interacción. Se asignan 360
+observaciones al entrenamiento, 120 a validación y 120 a prueba. Se comparan ANFIS y regresión lineal
+utilizando únicamente prueba para la evaluación final.
+
+                                y = sin(3x₁) + 0.5x₂² + x₁x₂ + ε
+Modelo                    MAE                          RMSE                        R²
+ANFIS                     0.0378                       0.0470                      0.9964
+Regresión lineal          0.4441                       0.5411                      0.5237
+Tabla 1. Métricas observadas en el conjunto de prueba del notebook 02.
+
+
+
+
+                      Figura 3. Comparación de valores observados y predichos por ANFIS.
+
+ANFIS obtiene un RMSE cercano a la escala del ruido y mejora sustancialmente el ajuste lineal en este
+experimento. El resultado es consistente con la capacidad de combinar modelos locales no linealmente. No
+prueba superioridad frente a otros métodos flexibles ni permite extrapolar el desempeño a datos reales. Se
+recomienda evaluar múltiples semillas y comparar con modelos de complejidad semejante.
+
+
+
+
+                                                                                     Temas selectos de IA | 5
+
+3. Mapas autoorganizados difusos (FSOM)
+
+3.1 Fundamentos
+Un mapa autoorganizado SOM [5] es una red no supervisada que representa datos de dimensión d
+mediante prototipos asociados a una retícula de baja dimensión. La proximidad en el espacio de
+características determina la unidad ganadora, mientras que la vecindad de la retícula favorece una
+organización topológica. Las asignaciones duras pueden ocultar situaciones donde una observación es
+compatible con varios prototipos.
+
+El agrupamiento fuzzy c-means (FCM) [6] utiliza una matriz de pertenencias U cuyas filas suman uno. Las
+redes difusas de Kohonen [7] combinan aspectos del agrupamiento difuso con mecanismos de adaptación
+de prototipos. FSOM designa una familia de variantes, no una arquitectura universal. Aquí se estudia una
+variante por lotes inspirada en FCM y SOM; no se presenta como reproducción exacta de [7].
+
+3.2 Funcionamiento de la variante implementada
+Sea dij la distancia euclidiana entre la observación xi y el prototipo vj; m > 1 regula la difusividad. Para
+distancias positivas se normaliza el inverso de la distancia elevada a una potencia. Si existen coincidencias
+exactas, se distribuye la pertenencia entre ellas.
+
+                         uij = dij^(−2/(m−1)) / Σk dik^(−2/(m−1))
+La vecindad H se calcula en la retícula mediante un núcleo gaussiano de anchura σ. Los pesos de
+actualización se suavizan espacialmente y los prototipos se recalculan por promedio ponderado.
+
+                                    hjk = exp(−‖rj − rk‖²/(2σ²))
+                            aij = Σk hjk uikᵐ;          vj = Σi aij xi / Σi aij
+El radio de vecindad disminuye de 2 a 0.25 en 60 épocas. El procedimiento alterna asignación suave y
+actualización de prototipos. Cuando H es identidad, la actualización coincide con FCM. Con H variable no se
+garantiza descenso monótono de un objetivo fijo. Se evalúan error de cuantización (distancia media al
+prototipo más cercano), error topográfico (proporción de dos mejores unidades no adyacentes) y entropía
+normalizada de pertenencias.
+
+
+
+
+                                                                                     Temas selectos de IA | 6
+
+3.3 Aplicación: exploración del conjunto Iris
+El conjunto contiene 150 observaciones y cuatro características morfológicas. Se estandarizan las variables
+y se ajusta una retícula de 4 × 4 prototipos. Las etiquetas se reservan para visualizar la estructura obtenida,
+sin intervenir en el entrenamiento. PCA permite proyectar observaciones y prototipos al plano de las dos
+primeras componentes.
+
+
+
+
+                           Figura 4. Proyección PCA del mapa y las observaciones de Iris.
+
+m                           Cuantización                  Topográfico                   Entropía
+1.3                         0.4243                        0.3200                        0.0996
+2.0                         0.4482                        0.5400                        0.5719
+2.5                         0.5043                        0.5733                        0.7823
+Tabla 2. Sensibilidad al exponente de difusividad, con inicialización común.
+
+En esta ejecución aumenta la dispersión de las pertenencias al incrementar m, y también empeoran las
+métricas de cuantización y topología. Para m = 2, una observación tiene pertenencia máxima de
+aproximadamente 0.165, indicio de asignación repartida entre unidades. El error topográfico de 0.54 revela
+una preservación imperfecta de vecindades, por lo que no debe interpretarse como un mapa óptimo. Los
+resultados son descriptivos y no estiman generalización.
+
+
+
+
+                                                                                            Temas selectos de IA | 7
+
+4. Comparación y conclusiones
+Método                      Aprendizaje                 Salida                       Limitación
+Mamdani                     Reglas expertas             Decisión numérica            Diseño manual
+ANFIS                       Supervisado                 Predicción                   Explosión de reglas
+FSOM                        No supervisado              Mapa y pertenencias          Sensibilidad topológica
+Los tres enfoques comparten la representación graduada, pero cumplen funciones diferentes. Mamdani
+permite traducir criterios lingüísticos a decisiones; ANFIS adapta una inferencia Sugeno a datos
+etiquetados; FSOM identifica relaciones entre prototipos y pertenencias sin una variable objetivo. La
+selección debe responder a la tarea, no a una jerarquía universal de desempeño.
+
+Los experimentos muestran una respuesta continua de ventilación, un ajuste predictivo satisfactorio en
+datos sintéticos y una exploración de Iris que revela tanto ambigüedad de asignación como limitaciones de
+organización topológica. Se recomienda extender el análisis mediante validación externa, sensibilidad a
+parámetros, múltiples inicializaciones y comparación con alternativas convencionales.
+
+
+Referencias bibliográficas
+[1] Zadeh, L. A. (1965). Fuzzy sets. Information and Control, 8(3), 338–353. https://doi.org/10.1016/S0019-
+9958(65)90241-X
+
+[2] Mamdani, E. H., & Assilian, S. (1975). An experiment in linguistic synthesis with a fuzzy logic controller.
+International Journal of Man-Machine Studies, 7, 1–13. https://doi.org/10.1016/S0020-7373(75)80002-2
+
+[3] Takagi, T., & Sugeno, M. (1985). Fuzzy identification of systems and its applications to modeling and
+control. IEEE Transactions on Systems, Man, and Cybernetics, 15(1), 116–132.
+https://doi.org/10.1109/TSMC.1985.6313399
+
+[4] Jang, J.-S. R. (1993). ANFIS: Adaptive-network-based fuzzy inference system. IEEE Transactions on
+Systems, Man, and Cybernetics, 23(3), 665–685. https://doi.org/10.1109/21.256541
+
+[5] Kohonen, T. (1982). Self-organized formation of topologically correct feature maps. Biological
+Cybernetics, 43, 59–69. https://doi.org/10.1007/BF00337288
+
+[6] Bezdek, J. C., Ehrlich, R., & Full, W. (1984). FCM: The fuzzy c-means clustering algorithm. Computers &
+Geosciences, 10, 191–203. https://doi.org/10.1016/0098-3004(84)90020-7
+
+[7] Tsao, E. C.-K., Bezdek, J. C., & Pal, N. R. (1994). Fuzzy Kohonen clustering networks. Pattern Recognition,
+27(5), 757–764. https://www.sciencedirect.com/science/article/pii/0031320394900523
+
+
+
+
+                                                                                      Temas selectos de IA | 8
