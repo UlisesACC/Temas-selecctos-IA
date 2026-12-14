@@ -1,14 +1,141 @@
-\documentclass{article}
-\usepackage{graphicx} % Required for inserting images
-
-\title{Temas-selecctos-IA}
-\author{ruligamarons }
-\date{December 2026}
-
+\documentclass[12pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath,amssymb,booktabs,graphicx}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{hyperref}
+\usepackage{setspace}
+\onehalfspacing
+\title{Lógica difusa, aprendizaje neurodifuso y mapas autoorganizados difusos}
+\author{Ulises Abdiel Cabello Cardenas}
+\date{Diciembre de 2026}
 \begin{document}
-
 \maketitle
-
-\section{Introduction}
-
+\begin{center}Temas selectos de inteligencia artificial\end{center}
+\begin{abstract}
+Se investigan tres paradigmas de inteligencia computacional que emplean grados de pertenencia: los sistemas de inferencia difusa, el aprendizaje neurodifuso mediante ANFIS y los mapas autoorganizados difusos (FSOM). Se desarrollan sus fundamentos matemáticos y se presentan experimentos reproducibles en Python sobre control de ventilación, regresión no lineal y exploración multivariada del conjunto Iris. Se discuten las ventajas, limitaciones y condiciones de aplicación de cada metodología.
+\end{abstract}
+\noindent\textbf{Palabras clave:} conjuntos difusos, Mamdani, Sugeno, ANFIS, FSOM.
+\tableofcontents
+\clearpage
+\section{Introducción}
+La representación clásica de conjuntos impone una distinción binaria entre pertenencia y no pertenencia. Sin embargo, numerosos problemas de inteligencia artificial requieren representar conceptos graduales y relaciones no lineales. La teoría de conjuntos difusos de Zadeh \cite{zadeh} proporciona un formalismo para expresar esta gradualidad. Su integración con algoritmos de aprendizaje permite ajustar modelos a observaciones y explorar estructuras complejas sin etiquetas.
+\subsection{Objetivo y metodología}
+Analizar las bases matemáticas y algorítmicas de los tres métodos, implementar sus componentes esenciales y evaluar sus resultados mediante criterios adecuados a cada tarea. Se realiza una revisión narrativa de literatura fundacional y tres experimentos con semilla 42, disponibles en \href{https://github.com/UlisesACC/Temas-selecctos-IA}{el repositorio del proyecto}. Los experimentos tienen finalidad didáctica y no constituyen validación externa.
+\section{Lógica difusa}
+\subsection{Conjuntos y funciones de pertenencia}
+Sea $X$ un universo de discurso. Un conjunto difuso $A$ se define mediante una función $\mu_A:X\to[0,1]$:
+\[
+A=\{(x,\mu_A(x)):x\in X\}.
+\]
+El grado de pertenencia representa compatibilidad con un concepto, no necesariamente la probabilidad de un evento. El soporte contiene los elementos con pertenencia positiva; el núcleo, aquellos con pertenencia unitaria. El corte de nivel $\alpha$ se define como $A_\alpha=\{x:\mu_A(x)\geq\alpha\}$.
+Las funciones triangular, trapezoidal y gaussiana permiten representar distintas transiciones:
+\begin{align}
+\mu_{\rm tri}(x)&=\max\left(0,\min\left(\frac{x-a}{b-a},\frac{c-x}{c-b}\right)\right),\\
+\mu_{\rm trap}(x)&=\max\left(0,\min\left(\frac{x-a}{b-a},1,\frac{d-x}{d-c}\right)\right),\\
+\mu_G(x)&=\exp\left(-\frac{(x-c)^2}{2\sigma^2}\right),\qquad \sigma>0.
+\end{align}
+Se supone $a<b<c$ en la triangular y $a<b\leq c<d$ en la trapezoidal.
+\subsection{Operaciones difusas}
+Las operaciones estándar se definen punto a punto:
+\begin{align}
+\mu_{A\cap B}(x)&=\min(\mu_A(x),\mu_B(x)),\\
+\mu_{A\cup B}(x)&=\max(\mu_A(x),\mu_B(x)),\\
+\mu_{A^c}(x)&=1-\mu_A(x).
+\end{align}
+Otras elecciones incluyen la t-norma producto $T(a,b)=ab$ y la t-conorma suma probabilística $S(a,b)=a+b-ab$. Para grados 0.4 y 0.7, el mínimo y máximo producen 0.4 y 0.7; producto y suma probabilística producen 0.28 y 0.82, respectivamente.
+\subsection{Fusificación y desfusificación}
+La fusificación transforma entradas numéricas en grados lingüísticos. En el sistema Mamdani \cite{mamdani}, una regla de dos antecedentes puede activarse mediante $w_r=\min(\mu_{A_r}(x),\mu_{B_r}(y))$. La agregación y el centroide se expresan como
+\[
+\mu_{\rm salida}(z)=\max_r\min(w_r,\mu_{C_r}(z)),\qquad
+z^*=\frac{\int z\mu_{\rm salida}(z)\,dz}{\int\mu_{\rm salida}(z)\,dz}.
+\]
+El denominador debe ser positivo. Otros métodos son la bisectriz del área y la media de los máximos. En Sugeno \cite{sugeno}, los consecuentes son funciones numéricas de las entradas que se combinan mediante pesos normalizados.
+\subsection{Aplicación: control de ventilación}
+El notebook \texttt{01\_logica\_difusa.ipynb} implementa un controlador Mamdani con temperatura (0--40 grados Celsius), humedad (0--100\%) y potencia (0--100\%). Cada variable tiene tres etiquetas lingüísticas y se consideran nueve reglas. Una temperatura o humedad alta activa potencia alta; temperatura baja con humedad baja o media activa potencia baja; el resto activa potencia media.
+Para 28 grados Celsius y 65\% de humedad, la potencia obtenida es 53.77\%. En la malla evaluada, la salida se encuentra aproximadamente entre 16.67\% y 83.33\%, debido a la geometría de los consecuentes extremos. Las gráficas de pertenencia y agregación se encuentran en el notebook. No se ha comprobado la estabilidad en un proceso físico.
+\section{Aprendizaje y ANFIS}
+\subsection{Fundamentos del aprendizaje neurodifuso}
+ANFIS, introducido por Jang \cite{jang}, representa un sistema de inferencia Sugeno mediante una red adaptativa. El aprendizaje supervisado ajusta parámetros de premisa (centros y anchuras de pertenencia) y de consecuente (coeficientes de modelos locales) minimizando una pérdida como
+\[
+\mathcal L=\frac1N\sum_{i=1}^{N}(y_i-\hat y_i)^2.
+\]
+\subsection{Arquitectura y funcionamiento}
+Para dos entradas y dos conjuntos por entrada se obtienen cuatro reglas cartesianas, cada una con consecuente afín $f_r=p_rx_1+q_rx_2+b_r$. Las cinco capas son:
+\begin{enumerate}
+\item Evaluación de pertenencias gaussianas $\mu_{A_r}(x_1)$ y $\mu_{B_r}(x_2)$.
+\item Activación de reglas mediante producto $w_r=\mu_{A_r}(x_1)\mu_{B_r}(x_2)$.
+\item Normalización $\bar w_r=w_r/\sum_s w_s$.
+\item Evaluación del consecuente ponderado $\bar w_r f_r$.
+\item Agregación de las contribuciones $\hat y=\sum_r\bar w_r f_r$.
+\end{enumerate}
+Con premisas fijas se construye una matriz de diseño $\Phi$ con bloques $\bar w_r[x_1,x_2,1]$, y se resuelve $\min_\beta\|\Phi\beta-y\|_2^2$ mediante mínimos cuadrados. Con consecuentes fijos se optimizan centros y anchuras. El notebook utiliza L-BFGS-B con límites y parametrización logarítmica de anchuras, conservando la época con menor pérdida de validación.
+El aprendizaje alternado no garantiza un óptimo global. Para $d$ entradas y $K$ conjuntos por entrada, la partición cartesiana genera $K^d$ reglas, lo que plantea problemas de escalabilidad e interpretabilidad.
+\subsection{Aplicación: regresión no lineal}
+El notebook \texttt{02\_anfis.ipynb} genera 600 observaciones en $[-1,1]^2$ con ruido gaussiano de desviación estándar 0.04:
+\[
+y=\sin(3x_1)+0.5x_2^2+x_1x_2+\varepsilon.
+\]
+Se destinan 360 observaciones a entrenamiento, 120 a validación y 120 a prueba. Se comparan ANFIS y regresión lineal en el conjunto de prueba.
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lrrr}\toprule
+Modelo & MAE & RMSE & $R^2$\\\midrule
+ANFIS & 0.0378 & 0.0470 & 0.9964\\
+Regresión lineal & 0.4441 & 0.5411 & 0.5237\\\bottomrule
+\end{tabular}
+\caption{Métricas experimentales en prueba.}
+\end{table}
+El RMSE de ANFIS es cercano a la escala del ruido y supera al modelo lineal en este experimento. Esto no demuestra superioridad frente a otros modelos flexibles ni garantiza generalización a datos reales.
+\section{Mapas autoorganizados difusos (FSOM)}
+\subsection{Fundamentos}
+Los mapas autoorganizados de Kohonen \cite{kohonen} representan observaciones de alta dimensión mediante prototipos dispuestos en una retícula de baja dimensión. El agrupamiento fuzzy c-means (FCM) \cite{bezdek} introduce pertenencias suaves cuya suma por observación es uno. Las redes difusas de Kohonen \cite{tsao} integran aspectos de ambas metodologías. FSOM designa una familia de variantes; la aquí implementada es una adaptación didáctica por lotes, no una reproducción exacta de un algoritmo publicado.
+\subsection{Funcionamiento de FSOM}
+Sean $x_i$ las observaciones, $v_j$ los prototipos y $d_{ij}=\|x_i-v_j\|_2$. Para $m>1$ y distancias positivas se calcula
+\[
+u_{ij}=\frac{d_{ij}^{-2/(m-1)}}{\sum_k d_{ik}^{-2/(m-1)}}.
+\]
+Si existen coincidencias exactas, la pertenencia se distribuye entre ellas. Para posiciones $r_j$ de la retícula, la vecindad gaussiana es
+\[
+h_{jk}=\exp\left(-\frac{\|r_j-r_k\|_2^2}{2\sigma^2}\right).
+\]
+Los prototipos se actualizan mediante
+\[
+a_{ij}=\sum_k h_{jk}u_{ik}^m,\qquad
+v_j=\frac{\sum_i a_{ij}x_i}{\sum_i a_{ij}}.
+\]
+El radio de vecindad disminuye de 2 a 0.25 durante 60 épocas. Cuando la matriz de vecindad es la identidad, la actualización coincide con FCM. Con vecindad variable no se garantiza el descenso monótono de un objetivo fijo.
+\subsection{Aplicación: conjunto Iris}
+El notebook \texttt{03\_fsom.ipynb} estandariza 150 observaciones de cuatro características y ajusta una retícula de $4\times4$. Las etiquetas se reservan para visualización y no intervienen en entrenamiento. PCA permite representar observaciones y prototipos en dos dimensiones.
+Se evalúan el error de cuantización (distancia media al prototipo más cercano), el error topográfico (proporción de observaciones cuyas dos mejores unidades no son adyacentes) y la entropía normalizada de las pertenencias.
+\begin{table}[htbp]\centering
+\begin{tabular}{rrrr}\toprule
+$m$ & Cuantización & Topográfico & Entropía\\\midrule
+1.3 & 0.4243 & 0.3200 & 0.0996\\
+2.0 & 0.4482 & 0.5400 & 0.5719\\
+2.5 & 0.5043 & 0.5733 & 0.7823\\\bottomrule
+\end{tabular}
+\caption{Sensibilidad al exponente de difusividad con inicialización común.}
+\end{table}
+En esta ejecución, el incremento de $m$ dispersa las pertenencias y empeora las métricas de cuantización y topología. El error topográfico de 0.54 para $m=2$ evidencia una preservación imperfecta de vecindades. Los resultados son descriptivos y no estiman generalización.
+\section{Comparación y conclusiones}
+\begin{center}
+\begin{tabular}{llll}\toprule
+Método & Aprendizaje & Salida & Limitación\\\midrule
+Mamdani & Reglas expertas & Decisión & Diseño manual\\
+ANFIS & Supervisado & Predicción & Número de reglas\\
+FSOM & No supervisado & Mapa & Topología\\\bottomrule
+\end{tabular}
+\end{center}
+Mamdani permite traducir criterios lingüísticos a decisiones; ANFIS adapta una inferencia Sugeno a datos etiquetados; FSOM explora relaciones entre prototipos sin una variable objetivo. La elección debe responder a la tarea. Se recomienda extender el estudio mediante validación externa, múltiples semillas, análisis de sensibilidad y comparación con alternativas de complejidad semejante.
+\begin{thebibliography}{9}
+\bibitem{zadeh} Zadeh, L. A. (1965). Fuzzy sets. \textit{Information and Control}, 8(3), 338--353. \url{https://doi.org/10.1016/S0019-9958(65)90241-X}.
+\bibitem{mamdani} Mamdani, E. H. y Assilian, S. (1975). An experiment in linguistic synthesis with a fuzzy logic controller. \textit{International Journal of Man-Machine Studies}, 7, 1--13. \url{https://doi.org/10.1016/S0020-7373(75)80002-2}.
+\bibitem{sugeno} Takagi, T. y Sugeno, M. (1985). Fuzzy identification of systems and its applications to modeling and control. \textit{IEEE Transactions on Systems, Man, and Cybernetics}, 15(1), 116--132. \url{https://doi.org/10.1109/TSMC.1985.6313399}.
+\bibitem{jang} Jang, J.-S. R. (1993). ANFIS: Adaptive-network-based fuzzy inference system. \textit{IEEE Transactions on Systems, Man, and Cybernetics}, 23(3), 665--685. \url{https://doi.org/10.1109/21.256541}.
+\bibitem{kohonen} Kohonen, T. (1982). Self-organized formation of topologically correct feature maps. \textit{Biological Cybernetics}, 43, 59--69. \url{https://doi.org/10.1007/BF00337288}.
+\bibitem{bezdek} Bezdek, J. C., Ehrlich, R. y Full, W. (1984). FCM: The fuzzy c-means clustering algorithm. \textit{Computers and Geosciences}, 10, 191--203. \url{https://doi.org/10.1016/0098-3004(84)90020-7}.
+\bibitem{tsao} Tsao, E. C.-K., Bezdek, J. C. y Pal, N. R. (1994). Fuzzy Kohonen clustering networks. \textit{Pattern Recognition}, 27(5), 757--764.
+\end{thebibliography}
 \end{document}
