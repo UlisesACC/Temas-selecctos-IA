@@ -14,16 +14,20 @@
 \maketitle
 \begin{center}Temas selectos de inteligencia artificial\end{center}
 \begin{abstract}
-Se investigan tres paradigmas de inteligencia computacional que emplean grados de pertenencia: los sistemas de inferencia difusa, el aprendizaje neurodifuso mediante ANFIS y los mapas autoorganizados difusos (FSOM). Se desarrollan sus fundamentos matemáticos y se presentan experimentos reproducibles en Python sobre control de ventilación, regresión no lineal y exploración multivariada del conjunto Iris. Se discuten las ventajas, limitaciones y condiciones de aplicación de cada metodología.
+Se investigan tres paradigmas de inteligencia computacional que emplean grados de pertenencia: los sistemas de inferencia difusa, el aprendizaje neurodifuso mediante ANFIS y los mapas autoorganizados difusos (FSOM). Se explican sus fundamentos conceptuales y mecanismos de funcionamiento, y se presentan experimentos reproducibles en Python sobre control de ventilación, regresión no lineal y exploración multivariada del conjunto Iris. Se discuten las ventajas, limitaciones y condiciones de aplicación de cada metodología.
 \end{abstract}
 \noindent\textbf{Palabras clave:} conjuntos difusos, Mamdani, Sugeno, ANFIS, FSOM.
 \tableofcontents
 \clearpage
 \section{Introducción}
 La representación clásica de conjuntos impone una distinción binaria entre pertenencia y no pertenencia. Sin embargo, numerosos problemas de inteligencia artificial requieren representar conceptos graduales y relaciones no lineales. La teoría de conjuntos difusos de Zadeh \cite{zadeh} proporciona un formalismo para expresar esta gradualidad. Su integración con algoritmos de aprendizaje permite ajustar modelos a observaciones y explorar estructuras complejas sin etiquetas.
-\subsection{Objetivo y metodología}
-Analizar las bases matemáticas y algorítmicas de los tres métodos, implementar sus componentes esenciales y evaluar sus resultados mediante criterios adecuados a cada tarea. Se realiza una revisión narrativa de literatura fundacional y tres experimentos con semilla 42, disponibles en \href{https://github.com/UlisesACC/Temas-selecctos-IA}{el repositorio del proyecto}. Los experimentos tienen finalidad didáctica y no constituyen validación externa.
+Los tres enfoques resuelven tareas distintas: la lógica difusa facilita decisiones, ANFIS aprende a predecir valores y FSOM explora datos sin etiquetas. Las prácticas están disponibles en \href{https://github.com/UlisesACC/Temas-selecctos-IA}{el repositorio del proyecto}.
 \section{Lógica difusa}
+\subsection{Principios de la lógica difusa}
+En un sistema convencional, una temperatura podría clasificarse como caliente solamente cuando supera 30 grados. Esto ocasionaría que 29.9 y 30.1 grados recibieran tratamientos distintos, aunque la diferencia física fuera pequeña. La lógica difusa evita esta separación rígida mediante categorías que se superponen y permiten transiciones graduales.
+
+Su importancia en inteligencia artificial consiste en traducir expresiones lingüísticas, como temperatura alta o velocidad moderada, a cantidades que pueden procesarse mediante un algoritmo. Es especialmente útil cuando se conoce el comportamiento deseado de un sistema, pero no se dispone de un modelo físico exacto. A diferencia del aprendizaje supervisado, un sistema difuso convencional puede construirse a partir del conocimiento de especialistas sin necesitar inicialmente datos etiquetados.
+
 \subsection{Conjuntos y funciones de pertenencia}
 Sea $X$ un universo de discurso. Un conjunto difuso $A$ se define mediante una función $\mu_A:X\to[0,1]$:
 \[
@@ -37,6 +41,13 @@ Las funciones triangular, trapezoidal y gaussiana permiten representar distintas
 \mu_G(x)&=\exp\left(-\frac{(x-c)^2}{2\sigma^2}\right),\qquad \sigma>0.
 \end{align}
 Se supone $a<b<c$ en la triangular y $a<b\leq c<d$ en la trapezoidal.
+\subsubsection{Interpretación de las funciones de pertenencia}
+Una temperatura puede pertenecer a la categoría templada con grado 0.7 y a la categoría caliente con grado 0.3. Estos valores no representan probabilidades de que ocurra un evento: la temperatura ya es conocida y los grados describen su compatibilidad con cada concepto. Tampoco es obligatorio que las pertenencias de todas las categorías sumen uno.
+
+La función triangular es sencilla de configurar cuando se dispone de un valor representativo y dos límites. La trapezoidal permite representar un intervalo completo de pertenencia máxima, como un rango de temperatura confortable. La gaussiana proporciona transiciones suaves y es conveniente cuando se desea ajustar sus parámetros mediante aprendizaje.
+
+La elección de funciones influye en la sensibilidad del sistema. Una superposición insuficiente puede dejar regiones sin cobertura, mientras que una superposición excesiva puede dificultar la diferenciación entre situaciones.
+
 \subsection{Operaciones difusas}
 Las operaciones estándar se definen punto a punto:
 \begin{align}
@@ -45,6 +56,8 @@ Las operaciones estándar se definen punto a punto:
 \mu_{A^c}(x)&=1-\mu_A(x).
 \end{align}
 Otras elecciones incluyen la t-norma producto $T(a,b)=ab$ y la t-conorma suma probabilística $S(a,b)=a+b-ab$. Para grados 0.4 y 0.7, el mínimo y máximo producen 0.4 y 0.7; producto y suma probabilística producen 0.28 y 0.82, respectivamente.
+Las operaciones difusas permiten combinar condiciones de una regla. La intersección corresponde al operador Y: una regla que exige temperatura alta y humedad alta depende de ambas condiciones. La unión corresponde al operador O, mientras que el complemento expresa una negación. El mínimo asigna a una conjunción el grado de la condición menos satisfecha; el producto reduce la activación cuando varias condiciones son parcialmente verdaderas. La elección de operadores modifica la respuesta del sistema.
+
 \subsection{Fusificación y desfusificación}
 La fusificación transforma entradas numéricas en grados lingüísticos. En el sistema Mamdani \cite{mamdani}, una regla de dos antecedentes puede activarse mediante $w_r=\min(\mu_{A_r}(x),\mu_{B_r}(y))$. La agregación y el centroide se expresan como
 \[
@@ -52,15 +65,34 @@ La fusificación transforma entradas numéricas en grados lingüísticos. En el 
 z^*=\frac{\int z\mu_{\rm salida}(z)\,dz}{\int\mu_{\rm salida}(z)\,dz}.
 \]
 El denominador debe ser positivo. Otros métodos son la bisectriz del área y la media de los máximos. En Sugeno \cite{sugeno}, los consecuentes son funciones numéricas de las entradas que se combinan mediante pesos normalizados.
+\subsubsection{Funcionamiento paso a paso}
+\begin{enumerate}
+\item \textbf{Recepción de entradas:} se reciben mediciones numéricas, como temperatura y humedad.
+\item \textbf{Fusificación:} las mediciones se transforman en grados de pertenencia a categorías lingüísticas.
+\item \textbf{Evaluación de reglas:} se calcula cuánto se cumple cada regla SI--ENTONCES. Varias reglas pueden activarse al mismo tiempo.
+\item \textbf{Implicación y agregación:} en Mamdani, cada regla modifica su conjunto de salida y posteriormente se combinan los resultados.
+\item \textbf{Desfusificación:} se transforma la salida agregada en una cantidad numérica utilizable por un dispositivo.
+\end{enumerate}
+El centroide se interpreta como el punto de equilibrio del área de salida. Si también se activa una regla de potencia alta, este punto puede desplazarse hacia valores superiores. En Sugeno, las reglas producen estimaciones numéricas que se combinan mediante un promedio ponderado, en lugar de agregar conjuntos difusos de salida.
+
 \subsection{Aplicación: control de ventilación}
 El notebook \texttt{01\_logica\_difusa.ipynb} implementa un controlador Mamdani con temperatura (0--40 grados Celsius), humedad (0--100\%) y potencia (0--100\%). Cada variable tiene tres etiquetas lingüísticas y se consideran nueve reglas. Una temperatura o humedad alta activa potencia alta; temperatura baja con humedad baja o media activa potencia baja; el resto activa potencia media.
 Para 28 grados Celsius y 65\% de humedad, la potencia obtenida es 53.77\%. En la malla evaluada, la salida se encuentra aproximadamente entre 16.67\% y 83.33\%, debido a la geometría de los consecuentes extremos. Las gráficas de pertenencia y agregación se encuentran en el notebook. No se ha comprobado la estabilidad en un proceso físico.
+\subsubsection{Interpretación y utilidad}
+La práctica ilustra cómo sustituir un controlador rígido de encendido y apagado por uno que gradúa la potencia. Al cambiar las entradas del notebook, pueden observarse los cambios en las pertenencias, las reglas activadas y la salida final. El valor obtenido corresponde a la configuración concreta del experimento y no a una potencia universalmente óptima.
+
+Otros ámbitos de aplicación incluyen climatización, electrodomésticos, regulación industrial y apoyo a decisiones. La principal ventaja es que las reglas pueden inspeccionarse y explicarse; una limitación importante es el esfuerzo necesario para diseñarlas cuando aumenta el número de variables.
+
 \section{Aprendizaje y ANFIS}
 \subsection{Fundamentos del aprendizaje neurodifuso}
 ANFIS, introducido por Jang \cite{jang}, representa un sistema de inferencia Sugeno mediante una red adaptativa. El aprendizaje supervisado ajusta parámetros de premisa (centros y anchuras de pertenencia) y de consecuente (coeficientes de modelos locales) minimizando una pérdida como
 \[
 \mathcal L=\frac1N\sum_{i=1}^{N}(y_i-\hat y_i)^2.
 \]
+En un sistema difuso tradicional, las funciones de pertenencia se establecen antes de utilizarlo y su ajuste suele requerir intervención manual. El aprendizaje neurodifuso busca reducir esta dependencia mediante observaciones. ANFIS combina la capacidad adaptativa de una red neuronal con la estructura de reglas de un sistema Sugeno. Sus nodos realizan operaciones específicas relacionadas con pertenencias y reglas; no es simplemente una red neuronal profunda convencional.
+
+Por ejemplo, para estimar el consumo eléctrico de un edificio se pueden utilizar temperatura y ocupación como entradas, y consumo medido como salida. A partir de ejemplos, ANFIS ajusta qué regiones de las entradas activan cada regla y qué estimación produce cada una. El aprendizaje es supervisado porque requiere conocer el resultado esperado durante el entrenamiento.
+
 \subsection{Arquitectura y funcionamiento}
 Para dos entradas y dos conjuntos por entrada se obtienen cuatro reglas cartesianas, cada una con consecuente afín $f_r=p_rx_1+q_rx_2+b_r$. Las cinco capas son:
 \begin{enumerate}
@@ -72,6 +104,14 @@ Para dos entradas y dos conjuntos por entrada se obtienen cuatro reglas cartesia
 \end{enumerate}
 Con premisas fijas se construye una matriz de diseño $\Phi$ con bloques $\bar w_r[x_1,x_2,1]$, y se resuelve $\min_\beta\|\Phi\beta-y\|_2^2$ mediante mínimos cuadrados. Con consecuentes fijos se optimizan centros y anchuras. El notebook utiliza L-BFGS-B con límites y parametrización logarítmica de anchuras, conservando la época con menor pérdida de validación.
 El aprendizaje alternado no garantiza un óptimo global. Para $d$ entradas y $K$ conjuntos por entrada, la partición cartesiana genera $K^d$ reglas, lo que plantea problemas de escalabilidad e interpretabilidad.
+\subsubsection{Interpretación de las capas}
+La primera capa determina cuánto pertenece cada entrada a las categorías disponibles. La segunda combina las pertenencias para determinar qué reglas son pertinentes. La tercera transforma sus activaciones en pesos relativos, de manera que una regla muy activa ejerce mayor influencia.
+
+La cuarta capa calcula una estimación local para cada regla. Por ejemplo, una regla asociada a temperaturas bajas puede representar una relación diferente de otra asociada a temperaturas altas. La quinta combina las estimaciones para obtener una predicción única. La transición gradual entre modelos locales permite representar relaciones que una sola recta no puede describir adecuadamente.
+
+\subsubsection{Proceso de aprendizaje}
+El entrenamiento híbrido alterna dos tareas: ajustar los coeficientes de las salidas locales con las pertenencias fijas y modificar posteriormente las funciones de pertenencia con los coeficientes fijos. El ciclo se repite durante varias épocas para reducir el error. El conjunto de validación permite elegir una configuración y el conjunto de prueba se reserva para evaluar observaciones no utilizadas en el ajuste. Reducir el error de entrenamiento no garantiza por sí mismo capacidad de generalización.
+
 \subsection{Aplicación: regresión no lineal}
 El notebook \texttt{02\_anfis.ipynb} genera 600 observaciones en $[-1,1]^2$ con ruido gaussiano de desviación estándar 0.04:
 \[
@@ -88,9 +128,18 @@ Regresión lineal & 0.4441 & 0.5411 & 0.5237\\\bottomrule
 \caption{Métricas experimentales en prueba.}
 \end{table}
 El RMSE de ANFIS es cercano a la escala del ruido y supera al modelo lineal en este experimento. Esto no demuestra superioridad frente a otros modelos flexibles ni garantiza generalización a datos reales.
+\subsubsection{Interpretación y aplicaciones}
+El MAE expresa la magnitud promedio de los errores, el RMSE penaliza con mayor intensidad errores grandes y el coeficiente de determinación mide la mejora respecto de una referencia basada en la media. En este experimento las tres métricas favorecen a ANFIS frente a la regresión lineal, aunque no permiten concluir que sea superior a cualquier otro modelo.
+
+ANFIS puede aplicarse a predicción energética, modelado de procesos industriales, estimación de variables ambientales y diagnóstico asistido. Su utilidad depende de la calidad de los datos y de la selección de reglas, además del control del sobreajuste.
+
 \section{Mapas autoorganizados difusos (FSOM)}
 \subsection{Fundamentos}
 Los mapas autoorganizados de Kohonen \cite{kohonen} representan observaciones de alta dimensión mediante prototipos dispuestos en una retícula de baja dimensión. El agrupamiento fuzzy c-means (FCM) \cite{bezdek} introduce pertenencias suaves cuya suma por observación es uno. Las redes difusas de Kohonen \cite{tsao} integran aspectos de ambas metodologías. FSOM designa una familia de variantes; la aquí implementada es una adaptación didáctica por lotes, no una reproducción exacta de un algoritmo publicado.
+Un mapa autoorganizado puede imaginarse como una cuadrícula de neuronas en la que cada posición representa un perfil característico de los datos. Cada neurona posee un vector de pesos, denominado prototipo, con tantas componentes como variables de entrada. El entrenamiento busca que observaciones similares activen neuronas cercanas en la cuadrícula.
+
+En un SOM clásico se identifica una unidad ganadora para cada observación y se adapta dicha unidad junto con sus vecinas. FSOM incorpora asignaciones difusas: una observación puede presentar distintos grados de pertenencia a varios prototipos. Por ejemplo, un cliente puede compartir características con dos perfiles de consumo. Una asignación rígida obliga a elegir uno de ellos; una asignación difusa conserva información sobre su semejanza relativa con ambos.
+
 \subsection{Funcionamiento de FSOM}
 Sean $x_i$ las observaciones, $v_j$ los prototipos y $d_{ij}=\|x_i-v_j\|_2$. Para $m>1$ y distancias positivas se calcula
 \[
@@ -106,6 +155,18 @@ a_{ij}=\sum_k h_{jk}u_{ik}^m,\qquad
 v_j=\frac{\sum_i a_{ij}x_i}{\sum_i a_{ij}}.
 \]
 El radio de vecindad disminuye de 2 a 0.25 durante 60 épocas. Cuando la matriz de vecindad es la identidad, la actualización coincide con FCM. Con vecindad variable no se garantiza el descenso monótono de un objetivo fijo.
+\subsubsection{Etapas del entrenamiento}
+\begin{enumerate}
+\item \textbf{Preparación:} se estandarizan las variables para impedir que las escalas mayores dominen las distancias.
+\item \textbf{Inicialización:} se crean prototipos asociados a posiciones de una cuadrícula.
+\item \textbf{Similitud:} se calculan las distancias entre observaciones y prototipos.
+\item \textbf{Asignación difusa:} las distancias se convierten en pertenencias relativas.
+\item \textbf{Actualización:} se ajustan los prototipos mediante promedios ponderados que consideran las vecindades.
+\item \textbf{Reducción del radio:} se pasa progresivamente de una organización global a un ajuste local.
+\item \textbf{Evaluación:} se examinan la calidad de la representación, la topología y las pertenencias.
+\end{enumerate}
+El parámetro de difusividad determina qué tan concentradas son las pertenencias: valores próximos a uno favorecen asignaciones concentradas, mientras que valores mayores reparten los grados entre más unidades para distancias fijas. El radio de vecindad cumple una función diferente, pues regula la influencia espacial entre neuronas.
+
 \subsection{Aplicación: conjunto Iris}
 El notebook \texttt{03\_fsom.ipynb} estandariza 150 observaciones de cuatro características y ajusta una retícula de $4\times4$. Las etiquetas se reservan para visualización y no intervienen en entrenamiento. PCA permite representar observaciones y prototipos en dos dimensiones.
 Se evalúan el error de cuantización (distancia media al prototipo más cercano), el error topográfico (proporción de observaciones cuyas dos mejores unidades no son adyacentes) y la entropía normalizada de las pertenencias.
@@ -119,6 +180,13 @@ $m$ & Cuantización & Topográfico & Entropía\\\midrule
 \caption{Sensibilidad al exponente de difusividad con inicialización común.}
 \end{table}
 En esta ejecución, el incremento de $m$ dispersa las pertenencias y empeora las métricas de cuantización y topología. El error topográfico de 0.54 para $m=2$ evidencia una preservación imperfecta de vecindades. Los resultados son descriptivos y no estiman generalización.
+\subsubsection{Interpretación y aplicaciones}
+Iris contiene mediciones de longitud y anchura de sépalos y pétalos. FSOM recibe estas cuatro características sin conocer la especie durante el entrenamiento. Las etiquetas se emplean posteriormente para interpretar las regiones obtenidas. El algoritmo no se convierte por ello en un clasificador supervisado.
+
+El error de cuantización mide qué tan cercanos se encuentran los datos a sus prototipos. El error topográfico indica con qué frecuencia las dos unidades más cercanas no son vecinas. La entropía describe la dispersión de las pertenencias. Una entropía baja no garantiza una buena organización topológica.
+
+FSOM puede utilizarse para segmentación exploratoria, análisis de perfiles y visualización multivariada. A diferencia de PCA, introduce una retícula de prototipos y asignaciones difusas; PCA se utiliza en esta práctica solamente como recurso de visualización. La calidad del mapa depende de la inicialización, el tamaño de la retícula y los parámetros de aprendizaje.
+
 \section{Comparación y conclusiones}
 \begin{center}
 \begin{tabular}{llll}\toprule
